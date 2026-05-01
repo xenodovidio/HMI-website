@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HMI Design Team — Every touch reflects the harmony between human and car</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Syne:wght@400;600;700;800&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #080A0E;
+    --deep: #0D1117;
+    --surface: #111620;
+    --card: #161D2A;
+    --border: rgba(255,255,255,0.07);
+    --border-bright: rgba(255,255,255,0.15);
+    --text-primary: #F0F2F5;
+    --text-secondary: #8A93A6;
+    --text-muted: #4A5568;
+    --accent: #C8A96E;
+    --accent-dim: rgba(200,169,110,0.15);
+    --accent-glow: rgba(200,169,110,0.08);
+    --teal: #3ECFCF;
+    --teal-dim: rgba(62,207,207,0.1);
+    --white: #FFFFFF;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--text-primary);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: var(--deep); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+
+  /* ── SELECTION ── */
+  ::selection { background: var(--accent-dim); color: var(--accent); }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 60px;
+    height: 72px;
+    background: rgba(8,10,14,0.92);
+    backdrop-filter: blur(24px);
+    border-bottom: 1px solid var(--border);
+    transition: all 0.3s ease;
+  }
+
+  /* Scroll progress bar */
+  .nav-progress {
+    position: absolute; bottom: -1px; left: 0; width: 0%; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--teal));
+    transition: width 0.1s linear;
+    z-index: 10;
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 15px;
+    letter-spacing: 0.2em; color: var(--white);
+    text-decoration: none; text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .nav-logo span { color: var(--accent); }
+
+  .nav-center { display: flex; align-items: center; gap: 4px; }
+
+  .nav-links { display: flex; gap: 4px; list-style: none; align-items: center; }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--text-secondary);
+    font-size: 10.5px; letter-spacing: 0.15em;
+    text-transform: uppercase; font-weight: 600;
+    transition: color 0.2s, background 0.2s;
+    position: relative; padding: 6px 14px; border-radius: 2px;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute; bottom: 0px; left: 14px; right: 14px; height: 1px;
+    background: var(--accent); transform: scaleX(0);
+    transition: transform 0.25s ease; transform-origin: left;
+  }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  .nav-links a.active {
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+  .nav-links a.active::after { transform: scaleX(1); }
+
+  /* Section indicator dot */
+  .nav-links a.active::before {
+    content: '';
+    position: absolute; top: 6px; right: 6px;
+    width: 4px; height: 4px; border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .nav-right { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+
+  /* Current section label */
+  .nav-current-section {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: 'Noto Sans SC', sans-serif;
+    white-space: nowrap;
+  }
+  .nav-current-section span { color: var(--accent); margin-left: 4px; }
+
+  .nav-cta {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--black); background: var(--accent);
+    border: none; padding: 9px 20px; cursor: pointer;
+    text-decoration: none; transition: all 0.2s; white-space: nowrap;
+  }
+  .nav-cta:hover { background: #d4b87a; }
+
+  /* ── HAMBURGER (mobile) ── */
+  .nav-hamburger {
+    display: none; flex-direction: column; gap: 5px; cursor: pointer;
+    padding: 8px; background: none; border: none;
+  }
+  .nav-hamburger span {
+    display: block; width: 22px; height: 1.5px;
+    background: var(--text-secondary); transition: all 0.3s ease;
+  }
+  .nav-hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); background: var(--accent); }
+  .nav-hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+  .nav-hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); background: var(--accent); }
+
+  /* ── MOBILE DRAWER ── */
+  .nav-drawer {
+    display: none;
+    position: fixed; top: 72px; left: 0; right: 0; bottom: 0; z-index: 99;
+    background: rgba(8,10,14,0.97);
+    backdrop-filter: blur(20px);
+    flex-direction: column;
+    padding: 40px 32px;
+    border-top: 1px solid var(--border);
+    transform: translateY(-10px); opacity: 0;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    pointer-events: none;
+  }
+  .nav-drawer.open {
+    transform: translateY(0); opacity: 1;
+    pointer-events: all;
+  }
+  .drawer-links { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .drawer-links li a {
+    display: flex; justify-content: space-between; align-items: center;
+    text-decoration: none; padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .drawer-links li a .drawer-en {
+    font-size: 22px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-secondary);
+    transition: color 0.2s;
+  }
+  .drawer-links li a .drawer-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 11px; font-weight: 300; letter-spacing: 0.2em;
+    color: var(--text-muted); transition: color 0.2s;
+  }
+  .drawer-links li a:hover .drawer-en,
+  .drawer-links li a.active .drawer-en { color: var(--accent); }
+  .drawer-links li a:hover .drawer-cn,
+  .drawer-links li a.active .drawer-cn { color: var(--accent); opacity: 0.7; }
+  .drawer-cta {
+    margin-top: 32px;
+    background: var(--accent); color: var(--black);
+    font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.25em; text-transform: uppercase;
+    padding: 16px; text-align: center; text-decoration: none;
+    display: block;
+  }
+
+  @media (max-width: 1024px) {
+    nav { padding: 0 24px; }
+    .nav-center, .nav-current-section, .nav-cta { display: none; }
+    .nav-hamburger { display: flex; }
+    .nav-drawer { display: flex; }
+  }
+
+  /* ── SECTIONS ── */
+  section { position: relative; }
+
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 60px; }
+
+  .section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.35em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-label::before {
+    content: ''; width: 24px; height: 1px; background: var(--accent);
+  }
+
+  .section-title-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 11px; font-weight: 300; letter-spacing: 0.2em;
+    color: var(--text-muted); margin-top: 8px;
+  }
+
+  /* ── HERO ── */
+  #home {
+    min-height: 100vh;
+    display: flex; align-items: center;
+    background: var(--black);
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 70% 50%, rgba(62,207,207,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 20% 80%, rgba(200,169,110,0.06) 0%, transparent 50%);
+  }
+  .hero-grid {
+    position: absolute; inset: 0; opacity: 0.04;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px);
+    background-size: 80px 80px;
+  }
+  .hero-inner {
+    position: relative; z-index: 2;
+    padding: 120px 0 80px;
+    width: 100%;
+  }
+  .hero-eyebrow {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.4em; text-transform: uppercase;
+    color: var(--teal); margin-bottom: 32px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .hero-eyebrow::before { content: ''; width: 40px; height: 1px; background: var(--teal); }
+  .hero-h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(64px, 8vw, 120px);
+    font-weight: 300;
+    line-height: 1.0;
+    letter-spacing: -0.02em;
+    color: var(--white);
+    max-width: 900px;
+    margin-bottom: 8px;
+  }
+  .hero-h1 em { font-style: italic; color: var(--accent); }
+  .hero-h1-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: clamp(18px, 2vw, 28px);
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: 40px;
+  }
+  .hero-slogan {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px; font-weight: 300; font-style: italic;
+    color: var(--text-secondary);
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+  .hero-slogan-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 12px; font-weight: 300; letter-spacing: 0.15em;
+    color: var(--text-muted);
+    margin-bottom: 60px;
+  }
+  .hero-body {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 80px;
+    align-items: end;
+    margin-top: 0;
+  }
+  .hero-left {}
+  .hero-right {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    border: 1px solid var(--border);
+    align-self: end;
+    flex-shrink: 0;
+  }
+  .hero-actions { display: flex; gap: 20px; align-items: center; margin-top: 0; }
+  .btn-primary {
+    background: var(--accent); color: var(--black);
+    font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.25em; text-transform: uppercase;
+    padding: 16px 40px; text-decoration: none;
+    transition: all 0.2s; display: inline-block;
+  }
+  .btn-primary:hover { background: #d4b87a; transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent; color: var(--text-secondary);
+    font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 600;
+    letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 16px 40px; text-decoration: none; border: 1px solid var(--border-bright);
+    transition: all 0.2s; display: inline-block;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .stat {
+    padding: 28px 32px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .stat:nth-child(2n) { border-right: none; }
+  .stat:nth-child(3), .stat:nth-child(4) { border-bottom: none; }
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 44px; font-weight: 300; color: var(--white);
+    line-height: 1; display: block;
+  }
+  .stat-num span { color: var(--accent); font-size: 24px; }
+  .stat-label {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--text-muted); margin-top: 6px; display: block;
+  }
+  .stat-label-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 9px; font-weight: 300; letter-spacing: 0.1em;
+    color: var(--text-muted); display: block;
+  }
+
+  /* ── SERVICES ── */
+  #services {
+    padding: 140px 0;
+    background: var(--deep);
+    border-top: 1px solid var(--border);
+  }
+  .services-header {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 60px; margin-bottom: 80px; align-items: end;
+  }
+  .services-intro {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 14px; font-weight: 300; line-height: 2;
+    color: var(--text-secondary);
+  }
+  .services-intro-en {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px; font-weight: 300; line-height: 1.8; font-style: italic;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+  }
+  .services-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .service-card {
+    background: var(--surface);
+    padding: 48px 32px;
+    position: relative; overflow: hidden;
+    transition: background 0.3s;
+  }
+  .service-card:hover { background: var(--card); }
+  .service-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent); transform: scaleX(0);
+    transition: transform 0.3s ease; transform-origin: left;
+  }
+  .service-card:hover::before { transform: scaleX(1); }
+  .service-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 48px; font-weight: 300;
+    color: var(--border-bright);
+    line-height: 1; margin-bottom: 32px; display: block;
+  }
+  .service-name {
+    font-size: 18px; font-weight: 700; letter-spacing: 0.1em;
+    color: var(--white); margin-bottom: 4px; display: block;
+    text-transform: uppercase;
+  }
+  .service-name-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 10px; font-weight: 300; letter-spacing: 0.2em;
+    color: var(--accent); display: block; margin-bottom: 20px;
+  }
+  .service-desc {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 12px; font-weight: 300; line-height: 2;
+    color: var(--text-muted);
+  }
+  .service-desc-en {
+    font-size: 11px; font-weight: 400; line-height: 1.8;
+    color: var(--text-muted); margin-top: 8px;
+  }
+
+  /* ── PROCESS ── */
+  #process {
+    padding: 140px 0;
+    background: var(--black);
+  }
+  .process-header { margin-bottom: 80px; }
+  .process-timeline {
+    position: relative;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  }
+  .process-timeline::before {
+    content: '';
+    position: absolute; top: 48px; left: 48px; right: 48px; height: 1px;
+    background: linear-gradient(90deg, var(--accent), transparent 80%);
+    z-index: 0;
+  }
+  .process-row-2 {
+    grid-column: 1/-1;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    margin-top: 0;
+  }
+  .process-step {
+    padding: 48px 32px 48px 40px;
+    border-left: 1px solid var(--border);
+    position: relative; z-index: 1;
+    transition: background 0.3s;
+  }
+  .process-step:hover { background: rgba(200,169,110,0.03); }
+  .process-step-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 56px; font-weight: 300;
+    color: var(--accent); opacity: 0.4;
+    line-height: 1; margin-bottom: 24px; display: block;
+  }
+  .process-step-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--white); margin-bottom: 4px; display: block;
+  }
+  .process-step-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 11px; font-weight: 400; letter-spacing: 0.1em;
+    color: var(--accent); margin-bottom: 16px; display: block;
+  }
+  .process-step-desc {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 12px; font-weight: 300; line-height: 1.9;
+    color: var(--text-muted);
+  }
+  .process-step-desc-en {
+    font-size: 11px; font-weight: 400; line-height: 1.8;
+    color: var(--text-muted); margin-top: 6px;
+  }
+  .process-divider {
+    grid-column: 1/-1; height: 1px;
+    background: var(--border);
+    margin: 0;
+  }
+
+  /* ── PROJECTS ── */
+  #projects {
+    padding: 140px 0;
+    background: var(--deep);
+    border-top: 1px solid var(--border);
+  }
+  .projects-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 80px;
+  }
+  .projects-intro {
+    max-width: 520px;
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 13px; font-weight: 300; line-height: 2;
+    color: var(--text-secondary);
+  }
+  .projects-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+    background: var(--border); border: 1px solid var(--border);
+  }
+  .project-card {
+    background: var(--surface);
+    padding: 40px 36px;
+    position: relative; overflow: hidden;
+    transition: background 0.3s;
+  }
+  .project-card:hover { background: var(--card); }
+  .project-card::after {
+    content: '→';
+    position: absolute; bottom: 32px; right: 32px;
+    font-size: 18px; color: var(--accent); opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    transform: translateX(-8px);
+  }
+  .project-card:hover::after { opacity: 1; transform: translateX(0); }
+  .project-tag {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--teal); margin-bottom: 20px; display: block;
+    font-family: 'Syne', sans-serif;
+  }
+  .project-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px; font-weight: 400;
+    color: var(--white); line-height: 1.2; margin-bottom: 6px;
+  }
+  .project-name-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 11px; font-weight: 300; letter-spacing: 0.15em;
+    color: var(--text-muted); margin-bottom: 20px;
+  }
+  .project-scope {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--accent); border: 1px solid var(--accent-dim);
+    display: inline-block; padding: 4px 12px;
+  }
+
+  /* ── TEAM ── */
+  #team {
+    padding: 140px 0;
+    background: var(--black);
+  }
+  .team-header { margin-bottom: 80px; }
+  .team-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+    background: var(--border); border: 1px solid var(--border);
+    margin-bottom: 80px;
+  }
+  .team-card {
+    background: var(--surface);
+    padding: 48px 36px;
+    position: relative;
+    transition: background 0.3s;
+  }
+  .team-card:hover { background: var(--card); }
+  .team-avatar {
+    width: 64px; height: 64px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-dim);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 28px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px; font-weight: 300; color: var(--accent);
+  }
+  .team-name {
+    font-size: 20px; font-weight: 700; letter-spacing: 0.05em;
+    color: var(--white); margin-bottom: 4px;
+  }
+  .team-role {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--teal); margin-bottom: 24px; display: block;
+  }
+  .team-divider { height: 1px; background: var(--border); margin-bottom: 24px; }
+  .team-exp { margin-bottom: 20px; }
+  .exp-item {
+    display: flex; align-items: baseline; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .exp-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px; font-weight: 300; color: var(--accent);
+  }
+  .exp-label {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 10px; font-weight: 300; letter-spacing: 0.1em;
+    color: var(--text-muted);
+  }
+  .team-skills-label {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 10px;
+  }
+  .team-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+  .skill-tag {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--accent); border: 1px solid var(--accent-dim);
+    padding: 3px 10px;
+    font-family: 'Syne', sans-serif;
+  }
+  .team-projects-label {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 10px;
+  }
+  .team-projects-list {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 11px; font-weight: 300; line-height: 2;
+    color: var(--text-muted);
+  }
+
+  /* ── CLIENTS ── */
+  #clients {
+    padding: 140px 0;
+    background: var(--deep);
+    border-top: 1px solid var(--border);
+  }
+  .clients-header { margin-bottom: 80px; }
+  .clients-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px;
+    background: var(--border); border: 1px solid var(--border);
+    margin-bottom: 60px;
+  }
+  .client-cell {
+    background: var(--surface);
+    padding: 36px 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px;
+    transition: background 0.3s;
+  }
+  .client-cell:hover { background: var(--card); }
+  .client-name {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+    color: var(--text-primary); text-align: center;
+    text-transform: uppercase;
+  }
+  .client-name-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 10px; font-weight: 300; letter-spacing: 0.15em;
+    color: var(--text-muted); text-align: center;
+  }
+  .clients-note {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px; font-weight: 300; font-style: italic;
+    color: var(--text-secondary); text-align: center;
+    line-height: 1.8;
+  }
+  .clients-note-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 12px; font-weight: 300; letter-spacing: 0.15em;
+    color: var(--text-muted); text-align: center; margin-top: 8px;
+  }
+
+  /* ── CONTACT ── */
+  #contact {
+    padding: 140px 0;
+    background: var(--black);
+  }
+  .contact-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 100px;
+    align-items: start;
+  }
+  .contact-left {}
+  .contact-tagline {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 48px; font-weight: 300; line-height: 1.2;
+    color: var(--white); margin-bottom: 8px;
+  }
+  .contact-tagline em { font-style: italic; color: var(--accent); }
+  .contact-tagline-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 14px; font-weight: 300; letter-spacing: 0.15em;
+    color: var(--text-muted); margin-bottom: 48px;
+  }
+  .contact-info { display: flex; flex-direction: column; gap: 20px; }
+  .contact-item { border-left: 2px solid var(--accent-dim); padding-left: 20px; }
+  .contact-item-label {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 4px;
+  }
+  .contact-item-value {
+    font-size: 14px; font-weight: 600; color: var(--text-primary);
+  }
+  .contact-item-value-cn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 11px; font-weight: 300; color: var(--text-muted); margin-top: 2px;
+  }
+  .contact-right {}
+  .contact-form { display: flex; flex-direction: column; gap: 20px; }
+  .form-group { display: flex; flex-direction: column; gap: 8px; }
+  .form-label {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .form-label span {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-weight: 300; letter-spacing: 0.1em; margin-left: 6px;
+    font-size: 9px;
+  }
+  .form-input, .form-textarea {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-primary); padding: 14px 16px;
+    font-family: 'Syne', sans-serif; font-size: 13px;
+    outline: none; transition: border-color 0.2s;
+    width: 100%;
+  }
+  .form-input:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { height: 120px; resize: none; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-submit {
+    background: var(--accent); color: var(--black);
+    font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.25em; text-transform: uppercase;
+    padding: 16px 40px; border: none; cursor: pointer;
+    transition: all 0.2s; align-self: flex-start;
+  }
+  .form-submit:hover { background: #d4b87a; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--deep);
+    border-top: 1px solid var(--border);
+    padding: 60px;
+  }
+  .footer-inner {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .footer-logo {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 14px;
+    letter-spacing: 0.2em; color: var(--white); text-transform: uppercase;
+  }
+  .footer-logo span { color: var(--accent); }
+  .footer-slogan {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px; font-weight: 300; font-style: italic;
+    color: var(--text-muted); text-align: center;
+  }
+  .footer-copy {
+    font-size: 10px; font-weight: 400; letter-spacing: 0.15em;
+    color: var(--text-muted); text-align: right;
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+
+  /* ── PAGE HEADER STYLE ── */
+  .page-header {
+    padding: 160px 0 80px;
+    border-bottom: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .page-header-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 100% at 80% 50%, rgba(200,169,110,0.04) 0%, transparent 60%);
+  }
+  .page-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(56px, 6vw, 88px);
+    font-weight: 300; line-height: 1;
+    color: var(--white); position: relative; z-index: 1;
+  }
+  .page-subtitle {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 13px; font-weight: 300; letter-spacing: 0.2em;
+    color: var(--text-muted); margin-top: 12px; position: relative; z-index: 1;
+  }
+
+  /* ── DECORATIVE LINE ── */
+  .deco-line {
+    height: 1px; background: linear-gradient(90deg, var(--accent), transparent);
+    margin: 60px 0;
+  }
+
+  /* ── ANIMATE ON SCROLL ── */
+  .fade-up {
+    opacity: 0; transform: translateY(32px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .fade-up.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 1024px) {
+    nav { padding: 0 24px; }
+    .container { padding: 0 24px; }
+    .hero-body { grid-template-columns: 1fr; gap: 48px; }
+    .hero-right { grid-template-columns: repeat(2, 1fr); }
+    .hero-inner { padding: 120px 0 60px; }
+    .services-header, .contact-grid { grid-template-columns: 1fr; gap: 40px; }
+    .services-grid { grid-template-columns: repeat(2, 1fr); }
+    .process-timeline { grid-template-columns: repeat(2, 1fr); }
+    .team-grid { grid-template-columns: repeat(2, 1fr); }
+    .clients-grid { grid-template-columns: repeat(3, 1fr); }
+    .projects-grid { grid-template-columns: repeat(2, 1fr); }
+    footer { padding: 40px 24px; }
+    .footer-inner { flex-direction: column; gap: 20px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     NAV
+════════════════════════════════════════════════ -->
+<nav id="main-nav">
+  <div class="nav-progress" id="nav-progress"></div>
+  <a href="#home" class="nav-logo">HMI <span>Design</span> Team</a>
+  <div class="nav-center">
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#home" data-section="home">Home</a></li>
+      <li><a href="#services" data-section="services">Services</a></li>
+      <li><a href="#process" data-section="process">Process</a></li>
+      <li><a href="#projects" data-section="projects">Projects</a></li>
+      <li><a href="#team" data-section="team">Team</a></li>
+      <li><a href="#clients" data-section="clients">Clients</a></li>
+      <li><a href="#contact" data-section="contact">Contact</a></li>
+    </ul>
+  </div>
+  <div class="nav-right">
+    <div class="nav-current-section" id="nav-current">当前 /<span id="nav-current-label">Home</span></div>
+    <a href="#contact" class="nav-cta">合作咨询</a>
+    <button class="nav-hamburger" id="nav-hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+<div class="nav-drawer" id="nav-drawer">
+  <ul class="drawer-links">
+    <li><a href="#home" data-section="home"><span class="drawer-en">Home</span><span class="drawer-cn">首页</span></a></li>
+    <li><a href="#services" data-section="services"><span class="drawer-en">Services</span><span class="drawer-cn">服务范围</span></a></li>
+    <li><a href="#process" data-section="process"><span class="drawer-en">Process</span><span class="drawer-cn">设计流程</span></a></li>
+    <li><a href="#projects" data-section="projects"><span class="drawer-en">Projects</span><span class="drawer-cn">项目案例</span></a></li>
+    <li><a href="#team" data-section="team"><span class="drawer-en">Team</span><span class="drawer-cn">团队介绍</span></a></li>
+    <li><a href="#clients" data-section="clients"><span class="drawer-en">Clients</span><span class="drawer-cn">合作伙伴</span></a></li>
+    <li><a href="#contact" data-section="contact"><span class="drawer-en">Contact</span><span class="drawer-cn">联系我们</span></a></li>
+  </ul>
+  <a href="#contact" class="drawer-cta">合作咨询 · Get In Touch →</a>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 1 — HOME
+════════════════════════════════════════════════ -->
+<section id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="container">
+    <div class="hero-inner">
+      <div class="hero-eyebrow">Automotive HMI · UI · UX · 3D · IMD</div>
+      <div class="hero-body">
+        <div class="hero-left">
+          <h1 class="hero-h1">
+            HMI<br>
+            <em>Design</em><br>
+            Service
+          </h1>
+          <p class="hero-h1-cn">汽车智能座舱 HMI 设计服务</p>
+          <p class="hero-slogan">"Every touch reflects the harmony between human and car"</p>
+          <p class="hero-slogan-cn">每一次触碰，都是人与车之间和谐的回应</p>
+          <div class="hero-actions">
+            <a href="#services" class="btn-primary">探索服务 &nbsp;/&nbsp; Explore Services</a>
+            <a href="#projects" class="btn-ghost">查看案例 &nbsp;/&nbsp; View Projects</a>
+          </div>
+        </div>
+        <div class="hero-right">
+          <div class="stat">
+            <span class="stat-num">8<span>+</span></span>
+            <span class="stat-label">Years Automotive</span>
+            <span class="stat-label-cn">年汽车行业深耕</span>
+          </div>
+          <div class="stat">
+            <span class="stat-num">17<span>+</span></span>
+            <span class="stat-label">Brand Partners</span>
+            <span class="stat-label-cn">品牌合作伙伴</span>
+          </div>
+          <div class="stat">
+            <span class="stat-num">18<span>+</span></span>
+            <span class="stat-label">Major Projects</span>
+            <span class="stat-label-cn">重大项目经验</span>
+          </div>
+          <div class="stat">
+            <span class="stat-num">5</span>
+            <span class="stat-label">Core Disciplines</span>
+            <span class="stat-label-cn">核心设计专业</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 2 — SERVICES
+════════════════════════════════════════════════ -->
+<section id="services">
+  <div class="container">
+
+    <div class="services-header fade-up">
+      <div>
+        <div class="section-label">Services &nbsp;/&nbsp; 服务范围</div>
+        <h2 class="page-title">What<br>We Do</h2>
+        <p class="page-subtitle">我们的专业服务领域</p>
+      </div>
+      <div>
+        <p class="services-intro-en">
+          From concept ideation to final production, we deliver end-to-end HMI design solutions for the world's most forward-thinking automotive brands.
+        </p>
+        <p class="services-intro">
+          从概念创意到最终落地，我们为全球领先汽车品牌提供一体化 HMI 设计解决方案，覆盖智能座舱设计的每一个关键环节。我们的团队将前沿技术与极致美学相融合，打造真正以人为本的座舱体验。
+        </p>
+      </div>
+    </div>
+
+    <div class="services-grid fade-up">
+
+      <div class="service-card">
+        <span class="service-num">01</span>
+        <span class="service-name">HMI</span>
+        <span class="service-name-cn">人机界面设计</span>
+        <p class="service-desc-en">Human-Machine Interface design crafting intuitive, beautiful cockpit screens that define the in-car digital experience.</p>
+        <p class="service-desc">以用户为核心，设计智能座舱主控屏、仪表盘、副屏等全域 HMI 界面，构建清晰、高效、美观的人机交互体验。</p>
+      </div>
+
+      <div class="service-card">
+        <span class="service-num">02</span>
+        <span class="service-name">UX</span>
+        <span class="service-name-cn">用户体验设计</span>
+        <p class="service-desc-en">User experience research and design — mapping journeys, building flows, and validating interactions for maximum usability.</p>
+        <p class="service-desc">深度用户调研与体验设计，涵盖用户旅程地图、交互流程规划及可用性验证，为驾乘者打造直觉式操控体验。</p>
+      </div>
+
+      <div class="service-card">
+        <span class="service-num">03</span>
+        <span class="service-name">IMD</span>
+        <span class="service-name-cn">工业模型设计</span>
+        <p class="service-desc-en">Instrument cluster and in-mold decoration design bridging physical craftsmanship with digital excellence.</p>
+        <p class="service-desc">融合实体工艺与数字精度，专注仪表盘造型、模内装饰及数字虚拟座舱的精密设计，实现软硬一体的高端质感。</p>
+      </div>
+
+      <div class="service-card">
+        <span class="service-num">04</span>
+        <span class="service-name">3D</span>
+        <span class="service-name-cn">三维视觉设计</span>
+        <p class="service-desc-en">High-fidelity 3D modeling, animation, and rendering for automotive cockpit environments, digital showrooms and motion graphics.</p>
+        <p class="service-desc">高精度汽车座舱 3D 建模、动画与渲染，涵盖数字展厅、动态图形及虚拟场景制作，呈现极致视觉震撼力。</p>
+      </div>
+
+      <div class="service-card">
+        <span class="service-num">05</span>
+        <span class="service-name">Concept</span>
+        <span class="service-name-cn">概念创意设计</span>
+        <p class="service-desc-en">Forward-looking concept design exploring the future of smart mobility — vision studies, design language, and innovation roadmaps.</p>
+        <p class="service-desc">面向未来智能出行的前瞻概念设计，包括设计语言探索、创新方向研究及长期设计战略规划，引领行业趋势。</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 3 — PROCESS
+════════════════════════════════════════════════ -->
+<section id="process">
+  <div class="container">
+    <div class="process-header fade-up">
+      <div class="section-label">Process &nbsp;/&nbsp; 设计流程</div>
+      <h2 class="page-title">How<br>We Work</h2>
+      <p class="page-subtitle">我们的设计工作方法论</p>
+    </div>
+
+    <div class="process-timeline fade-up">
+      <div class="process-step">
+        <span class="process-step-num">01</span>
+        <span class="process-step-title">Research</span>
+        <span class="process-step-cn">内外部调研</span>
+        <p class="process-step-desc">深度洞察用户需求与市场趋势，整合内外部调研数据，为设计决策提供坚实的事实依据。</p>
+        <p class="process-step-desc-en">Synthesizing user research, competitive benchmarking, and internal stakeholder input to build a solid design foundation.</p>
+      </div>
+      <div class="process-step">
+        <span class="process-step-num">02</span>
+        <span class="process-step-title">Brainstorm</span>
+        <span class="process-step-cn">头脑风暴</span>
+        <p class="process-step-desc">跨学科创意碰撞，突破常规思维边界，探索多元化设计可能性，激发最具创新潜力的设计方向。</p>
+        <p class="process-step-desc-en">Cross-disciplinary ideation sessions pushing creative boundaries and exploring the full space of design possibilities.</p>
+      </div>
+      <div class="process-step">
+        <span class="process-step-num">03</span>
+        <span class="process-step-title">Design Review</span>
+        <span class="process-step-cn">设计评审</span>
+        <p class="process-step-desc">多维度系统性评审，汇聚跨职能专家视角，确保设计方案兼顾美学价值与工程落地可行性。</p>
+        <p class="process-step-desc-en">Rigorous multi-stakeholder review sessions ensuring design decisions are validated against aesthetic, technical, and user criteria.</p>
+      </div>
+      <div class="process-step">
+        <span class="process-step-num">04</span>
+        <span class="process-step-title">Optimization</span>
+        <span class="process-step-cn">设计优化</span>
+        <p class="process-step-desc">基于评审反馈持续精进，迭代优化视觉细节与体验逻辑，追求像素级的品质完美。</p>
+        <p class="process-step-desc-en">Iterative refinement of visual and experiential details, incorporating feedback to elevate quality at every pixel.</p>
+      </div>
+
+      <div class="process-divider"></div>
+
+      <div class="process-step">
+        <span class="process-step-num">05</span>
+        <span class="process-step-title">Interaction Logic</span>
+        <span class="process-step-cn">交互逻辑</span>
+        <p class="process-step-desc">构建严密的交互逻辑架构，定义全场景操作流程与状态转换规则，保障驾驶场景下的安全操控。</p>
+        <p class="process-step-desc-en">Defining interaction architectures, state transitions, and gesture logic for safe, intuitive in-car operation across all scenarios.</p>
+      </div>
+      <div class="process-step">
+        <span class="process-step-num">06</span>
+        <span class="process-step-title">Design Testing</span>
+        <span class="process-step-cn">设计方案测试</span>
+        <p class="process-step-desc">在真实驾驶场景中进行实车测试验证，收集真实用户反馈，消除体验盲点，强化设计可靠性。</p>
+        <p class="process-step-desc-en">Real-world validation in vehicle environments, collecting genuine user feedback to identify and eliminate experience blind spots.</p>
+      </div>
+      <div class="process-step">
+        <span class="process-step-num">07</span>
+        <span class="process-step-title">Motion &amp; 3D</span>
+        <span class="process-step-cn">动效/3D 制作</span>
+        <p class="process-step-desc">精制动态效果与三维视觉内容，赋予界面生命力，以流畅的动效语言传递品牌高端质感。</p>
+        <p class="process-step-desc-en">Crafting animation systems and 3D assets that bring the interface to life with fluid, premium motion language.</p>
+      </div>
+      <div class="process-step">
+        <span class="process-step-num">08</span>
+        <span class="process-step-title">Final Delivery</span>
+        <span class="process-step-cn">最终方案呈现</span>
+        <p class="process-step-desc">完整交付开发规范、设计资产与原型演示，确保设计愿景精准落地，从概念到量产完美传承。</p>
+        <p class="process-step-desc-en">Complete delivery of design specifications, asset libraries, and prototype demos ensuring the vision translates perfectly into production.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 4 — PROJECTS
+════════════════════════════════════════════════ -->
+<section id="projects">
+  <div class="container">
+    <div class="projects-header fade-up">
+      <div>
+        <div class="section-label">Projects &nbsp;/&nbsp; 项目案例</div>
+        <h2 class="page-title">Selected<br>Works</h2>
+        <p class="page-subtitle">精选项目经验</p>
+      </div>
+      <div class="projects-intro">
+        <p>深耕汽车行业多年，我们的设计作品已服务于全球顶级汽车品牌，覆盖自主品牌、合资品牌及新能源新势力，项目类型涵盖量产 HMI 设计、前瞻概念研究及展会展示系统。</p>
+        <br>
+        <p style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:15px;color:var(--text-secondary);">Serving global automotive leaders across production HMI, concept studies, and exhibition systems.</p>
+      </div>
+    </div>
+
+    <div class="projects-grid fade-up">
+
+      <div class="project-card">
+        <span class="project-tag">HMI · UI Design</span>
+        <h3 class="project-name">Ford</h3>
+        <p class="project-name-cn">福特 HMI 设计项目</p>
+        <span class="project-scope">HMI · UX</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · Luxury</span>
+        <h3 class="project-name">Hóngqí</h3>
+        <p class="project-name-cn">红旗 HMI 设计项目</p>
+        <span class="project-scope">HMI · UI · UX</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · Premium</span>
+        <h3 class="project-name">Toyota</h3>
+        <p class="project-name-cn">丰田 HMI 设计项目</p>
+        <span class="project-scope">HMI · UX</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · Brand</span>
+        <h3 class="project-name">Smart</h3>
+        <p class="project-name-cn">Smart HMI 设计项目</p>
+        <span class="project-scope">HMI · Concept</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · NEV</span>
+        <h3 class="project-name">Geely</h3>
+        <p class="project-name-cn">吉利 HMI 设计项目</p>
+        <span class="project-scope">HMI · UI · 3D</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · NEV</span>
+        <h3 class="project-name">NIO</h3>
+        <p class="project-name-cn">蔚来 HMI 设计项目</p>
+        <span class="project-scope">HMI · UX · 3D</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · Commercial</span>
+        <h3 class="project-name">JMC</h3>
+        <p class="project-name-cn">JMC HMI 设计项目</p>
+        <span class="project-scope">HMI · UI</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · Tier 1</span>
+        <h3 class="project-name">Nuobo</h3>
+        <p class="project-name-cn">诺博 HMI 设计项目</p>
+        <span class="project-scope">HMI · UX</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · Premium NEV</span>
+        <h3 class="project-name">VOYAH</h3>
+        <p class="project-name-cn">岚图追光者 · 梦想家系列</p>
+        <span class="project-scope">HMI · 3D · IMD</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · Premium</span>
+        <h3 class="project-name">LYNK&amp;CO</h3>
+        <p class="project-name-cn">领克设计项目</p>
+        <span class="project-scope">HMI · UI · UX</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · NEV</span>
+        <h3 class="project-name">SERES</h3>
+        <p class="project-name-cn">赛力斯 M5 · M7 系列</p>
+        <span class="project-scope">HMI · 3D</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">HMI · Commercial</span>
+        <h3 class="project-name">MAXUS</h3>
+        <p class="project-name-cn">上汽大通 HMI 设计项目</p>
+        <span class="project-scope">HMI · UI</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">Exhibition · Tech</span>
+        <h3 class="project-name">Huaqin Auto Show</h3>
+        <p class="project-name-cn">华勤车展项目</p>
+        <span class="project-scope">3D · Motion · TA</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">Concept · Forward-Looking</span>
+        <h3 class="project-name">Chery T28</h3>
+        <p class="project-name-cn">奇瑞 T28 概念项目</p>
+        <span class="project-scope">Concept · 3D</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">Concept · Vision</span>
+        <h3 class="project-name">Hyundai Foresight</h3>
+        <p class="project-name-cn">现代前瞻概念项目</p>
+        <span class="project-scope">Concept · Motion</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">Digital · Interactive</span>
+        <h3 class="project-name">Virtual Avatar</h3>
+        <p class="project-name-cn">虚拟偶像项目</p>
+        <span class="project-scope">3D · Motion · TA</span>
+      </div>
+
+      <div class="project-card">
+        <span class="project-tag">Digital · Game</span>
+        <h3 class="project-name">APK Game</h3>
+        <p class="project-name-cn">APK 游戏项目</p>
+        <span class="project-scope">UI · TA · 3D</span>
+      </div>
+
+      <div class="project-card" style="background:var(--card); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;">
+        <span style="font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:300;color:var(--accent);">···</span>
+        <p style="font-family:'Noto Sans SC',sans-serif;font-size:11px;font-weight:300;letter-spacing:0.2em;color:var(--text-muted);text-align:center;">持续扩展中 · More to come</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 5 — TEAM
+════════════════════════════════════════════════ -->
+<section id="team">
+  <div class="container">
+    <div class="team-header fade-up">
+      <div class="section-label">Team &nbsp;/&nbsp; 团队介绍</div>
+      <h2 class="page-title">The<br>Designers</h2>
+      <p class="page-subtitle">核心设计团队</p>
+    </div>
+
+    <div class="team-grid fade-up">
+
+      <!-- Matthew -->
+      <div class="team-card">
+        <div class="team-avatar">M</div>
+        <div class="team-name">Matthew</div>
+        <span class="team-role">HMI / UI Design Lead</span>
+        <div class="team-divider"></div>
+        <div class="team-exp">
+          <div class="exp-item">
+            <span class="exp-num">8+</span>
+            <span class="exp-label">年汽车行业经验 · Automotive Experience</span>
+          </div>
+          <div class="exp-item">
+            <span class="exp-num">8+</span>
+            <span class="exp-label">年视觉及平面设计 · Visual Design</span>
+          </div>
+          <div class="exp-item">
+            <span class="exp-num">7+</span>
+            <span class="exp-label">年3D及IMD设计 · 3D &amp; IMD Design</span>
+          </div>
+          <div class="exp-item">
+            <span class="exp-num">7+</span>
+            <span class="exp-label">年交互设计及用户体验 · UX</span>
+          </div>
+        </div>
+        <div class="team-skills-label">Core Skills · 核心技能</div>
+        <div class="team-skills">
+          <span class="skill-tag">UI设计</span>
+          <span class="skill-tag">UX设计</span>
+          <span class="skill-tag">3D设计</span>
+          <span class="skill-tag">IMD设计</span>
+          <span class="skill-tag">概念设计</span>
+          <span class="skill-tag">项目管理</span>
+        </div>
+        <div class="team-projects-label">Selected Projects · 代表项目</div>
+        <div class="team-projects-list">
+          VOYAH 追光者 · 梦想家系列<br>
+          LYNK&amp;CO 设计项目<br>
+          SERES M5 · M7 系列<br>
+          MAXUS HMI 设计项目<br>
+          红旗 · 丰田 · Smart<br>
+          吉利 · 蔚来 · JMC 等
+        </div>
+      </div>
+
+      <!-- Dovidio.S -->
+      <div class="team-card">
+        <div class="team-avatar">D</div>
+        <div class="team-name">Dovidio.S</div>
+        <span class="team-role">UX / Interaction Designer</span>
+        <div class="team-divider"></div>
+        <div class="team-exp">
+          <div class="exp-item">
+            <span class="exp-num">7+</span>
+            <span class="exp-label">年汽车行业经验 · Automotive Experience</span>
+          </div>
+          <div class="exp-item">
+            <span class="exp-num">7+</span>
+            <span class="exp-label">年视觉及平面设计 · Visual Design</span>
+          </div>
+          <div class="exp-item">
+            <span class="exp-num">3+</span>
+            <span class="exp-label">年3D及IMD设计 · 3D &amp; IMD Design</span>
+          </div>
+          <div class="exp-item">
+            <span class="exp-num">5+</span>
+            <span class="exp-label">年交互设计及用户体验 · UX</span>
+          </div>
+        </div>
+        <div class="team-skills-label">Core Skills · 核心技能</div>
+        <div class="team-skills">
+          <span class="skill-tag">UI设计</span>
+          <span class="skill-tag">UX设计</span>
+          <span class="skill-tag">3D设计</span>
+          <span class="skill-tag">IMD设计</span>
+        </div>
+        <div class="team-projects-label">Selected Projects · 代表项目</div>
+        <div class="team-projects-list">
+          福特 HMI 设计项目<br>
+          红旗 · 丰田 · Smart<br>
+          吉利 · 蔚来 · JMC<br>
+          诺博 HMI 设计项目 等
+        </div>
+      </div>
+
+      <!-- Able -->
+      <div class="team-card">
+        <div class="team-avatar">A</div>
+        <div class="team-name">Able</div>
+        <span class="team-role">3D / IMD Designer</span>
+        <div class="team-divider"></div>
+        <div class="team-exp">
+          <div class="exp-item">
+            <span class="exp-num">4+</span>
+            <span class="exp-label">年汽车行业经验 · Automotive Experience</span>
+          </div>
+          <div class="exp-item">
+            <span class="exp-num">6+</span>
+            <span class="exp-label">年3D及IMD设计 · 3D &amp; IMD Design</span>
+          </div>
+          <div class="exp-item">
+            <span class="exp-num">4+</span>
+            <span class="exp-label">年交互设计及用户体验 · UX</span>
+          </div>
+        </div>
+        <div class="team-skills-label">Core Skills · 核心技能</div>
+        <div class="team-skills">
+          <span class="skill-tag">3D设计</span>
+          <span class="skill-tag">UI设计</span>
+          <span class="skill-tag">UX设计</span>
+        </div>
+        <div class="team-projects-label">Selected Projects · 代表项目</div>
+        <div class="team-projects-list">
+          北汽 HMI 设计项目<br>
+          VOYAH 追光者 · 梦想家系列<br>
+          LYNK&amp;CO · SERES M5 M7<br>
+          GEELY（海外版）· MAXUS<br>
+          郑州日产 HMI 设计 等
+        </div>
+      </div>
+
+      <!-- Wang -->
+      <div class="team-card">
+        <div class="team-avatar">W</div>
+        <div class="team-name">Wang</div>
+        <span class="team-role">Technical Artist</span>
+        <div class="team-divider"></div>
+        <div class="team-exp">
+          <div class="exp-item">
+            <span class="exp-num">4+</span>
+            <span class="exp-label">年汽车行业经验 · Automotive Experience</span>
+          </div>
+          <div class="exp-item">
+            <span class="exp-num">5+</span>
+            <span class="exp-label">年技术美术 · Technical Art</span>
+          </div>
+          <div class="exp-item">
+            <span class="exp-num">10+</span>
+            <span class="exp-label">年3D及UI设计 · 3D &amp; UI Design</span>
+          </div>
+        </div>
+        <div class="team-skills-label">Core Skills · 核心技能</div>
+        <div class="team-skills">
+          <span class="skill-tag">UI设计</span>
+          <span class="skill-tag">3D设计</span>
+          <span class="skill-tag">技术美术</span>
+        </div>
+        <div class="team-projects-label">Selected Projects · 代表项目</div>
+        <div class="team-projects-list">
+          华勤车展项目<br>
+          赛力斯系列项目<br>
+          奇瑞 T28 项目<br>
+          现代前瞻项目<br>
+          虚拟偶像 · APK游戏 等
+        </div>
+      </div>
+
+    </div>
+
+    <div style="text-align:center;" class="fade-up">
+      <p style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;font-style:italic;color:var(--text-secondary);margin-bottom:8px;">
+        "A small team with an outsized impact on the cockpit experience."
+      </p>
+      <p style="font-family:'Noto Sans SC',sans-serif;font-size:11px;font-weight:300;letter-spacing:0.2em;color:var(--text-muted);">
+        精英小团队，在智能座舱体验领域创造卓越影响力
+      </p>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 6 — CLIENTS
+════════════════════════════════════════════════ -->
+<section id="clients">
+  <div class="container">
+    <div class="clients-header fade-up">
+      <div class="section-label">Clients &nbsp;/&nbsp; 合作伙伴</div>
+      <h2 class="page-title">Trusted<br>By</h2>
+      <p class="page-subtitle">我们服务过的品牌</p>
+    </div>
+
+    <div class="clients-grid fade-up">
+      <div class="client-cell">
+        <span class="client-name">MAXUS</span>
+        <span class="client-name-cn">上汽大通</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">Huaqin</span>
+        <span class="client-name-cn">华勤技术</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">SERES</span>
+        <span class="client-name-cn">赛力斯</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">Toyota</span>
+        <span class="client-name-cn">丰田</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">Hóngqí</span>
+        <span class="client-name-cn">红旗</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">SAIC</span>
+        <span class="client-name-cn">上汽</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">JMC</span>
+        <span class="client-name-cn">江铃</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">Ford</span>
+        <span class="client-name-cn">福特</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">Nissan</span>
+        <span class="client-name-cn">日产</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">NIO</span>
+        <span class="client-name-cn">蔚来</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">Geely</span>
+        <span class="client-name-cn">吉利</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">Smart</span>
+        <span class="client-name-cn">Smart</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">Nuobo</span>
+        <span class="client-name-cn">诺博</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">BAIC</span>
+        <span class="client-name-cn">北汽</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">LYNK&amp;CO</span>
+        <span class="client-name-cn">领克</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">VOYAH</span>
+        <span class="client-name-cn">岚图</span>
+      </div>
+      <div class="client-cell">
+        <span class="client-name">Zhengzhou<br>Nissan</span>
+        <span class="client-name-cn">郑州日产</span>
+      </div>
+      <div class="client-cell" style="background:var(--card);">
+        <span style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--accent);">···</span>
+        <span class="client-name-cn">持续增加中</span>
+      </div>
+    </div>
+
+    <div style="margin-top:60px;text-align:center;" class="fade-up">
+      <p class="clients-note">"From legacy heritage to new energy pioneers — we design for every vision."</p>
+      <p class="clients-note-cn">从百年传承到新能源先锋，我们为每一种汽车愿景注入设计力量</p>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 7 — CONTACT
+════════════════════════════════════════════════ -->
+<section id="contact">
+  <div class="container">
+    <div style="margin-bottom:80px;" class="fade-up">
+      <div class="section-label">Contact &nbsp;/&nbsp; 联系我们</div>
+      <h2 class="page-title">Let's<br>Create</h2>
+      <p class="page-subtitle">开启合作，共塑未来座舱体验</p>
+    </div>
+
+    <div class="contact-grid fade-up">
+      <div class="contact-left">
+        <h3 class="contact-tagline">
+          Ready to<br>
+          <em>Redefine</em><br>
+          Your Cockpit?
+        </h3>
+        <p class="contact-tagline-cn">准备好重新定义您的智能座舱体验了吗？</p>
+
+        <div class="contact-info">
+          <div class="contact-item">
+            <div class="contact-item-label">Project Inquiry · 项目咨询</div>
+            <div class="contact-item-value">Tell us about your project</div>
+            <div class="contact-item-value-cn">告诉我们您的项目需求，我们将在 24 小时内回复</div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-item-label">Services Offered · 服务类型</div>
+            <div class="contact-item-value">HMI · UX · IMD · 3D · Concept</div>
+            <div class="contact-item-value-cn">人机界面 · 用户体验 · 工业模型 · 三维设计 · 概念创意</div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-item-label">Industries · 服务行业</div>
+            <div class="contact-item-value">Automotive OEM · Tier 1 · NEV Brands</div>
+            <div class="contact-item-value-cn">整车品牌 · 一级供应商 · 新能源品牌</div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-item-label">Response Time · 响应时间</div>
+            <div class="contact-item-value">Within 24 Hours</div>
+            <div class="contact-item-value-cn">工作日 24 小时内响应</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="contact-right">
+        <div class="contact-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Name <span>/ 姓名</span></label>
+              <input class="form-input" type="text" placeholder="Your Name">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Company <span>/ 公司</span></label>
+              <input class="form-input" type="text" placeholder="Company Name">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email <span>/ 邮箱</span></label>
+            <input class="form-input" type="email" placeholder="your@email.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Service Needed <span>/ 所需服务</span></label>
+            <input class="form-input" type="text" placeholder="HMI / UX / IMD / 3D / Concept">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Project Brief <span>/ 项目说明</span></label>
+            <textarea class="form-textarea" placeholder="Please briefly describe your project requirements... &#10;请简述您的项目需求及预期目标…"></textarea>
+          </div>
+          <button class="form-submit">发送合作咨询 &nbsp;/&nbsp; Send Inquiry →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     FOOTER
+════════════════════════════════════════════════ -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-logo">HMI <span>Design</span> Team</div>
+      <div style="font-family:'Noto Sans SC',sans-serif;font-size:9px;font-weight:300;letter-spacing:0.2em;color:var(--text-muted);margin-top:4px;">汽车智能座舱 HMI 设计服务</div>
+    </div>
+    <div>
+      <p class="footer-slogan">"Every touch reflects the harmony between human and car"</p>
+      <p style="font-family:'Noto Sans SC',sans-serif;font-size:9px;font-weight:300;letter-spacing:0.15em;color:var(--text-muted);text-align:center;margin-top:6px;">每一次触碰，都是人与车之间和谐的回应</p>
+    </div>
+    <div class="footer-copy">
+      © 2025 HMI Design Team<br>
+      HMI · UX · IMD · 3D · Concept<br>
+      <span style="color:var(--accent);">All Rights Reserved</span>
+    </div>
+  </div>
+</footer>
+
+
+<script>
+  // ── Fade-up on scroll ──
+  const fadeObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+  document.querySelectorAll('.fade-up').forEach(el => fadeObserver.observe(el));
+
+  // ── Active section tracking ──
+  const sections = ['home','services','process','projects','team','clients','contact'];
+  const sectionLabels = {
+    home: 'Home · 首页',
+    services: 'Services · 服务',
+    process: 'Process · 流程',
+    projects: 'Projects · 案例',
+    team: 'Team · 团队',
+    clients: 'Clients · 客户',
+    contact: 'Contact · 联系'
+  };
+
+  function setActive(id) {
+    // Desktop nav
+    document.querySelectorAll('#nav-links a').forEach(a => {
+      a.classList.toggle('active', a.dataset.section === id);
+    });
+    // Mobile drawer
+    document.querySelectorAll('.drawer-links a').forEach(a => {
+      a.classList.toggle('active', a.dataset.section === id);
+    });
+    // Current label
+    const label = document.getElementById('nav-current-label');
+    if (label) label.textContent = sectionLabels[id] || id;
+  }
+
+  // IntersectionObserver for active nav
+  const navObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) setActive(e.target.id);
+    });
+  }, { threshold: 0.3, rootMargin: '-72px 0px -40% 0px' });
+
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) navObserver.observe(el);
+  });
+
+  // ── Scroll progress bar ──
+  const progressBar = document.getElementById('nav-progress');
+  window.addEventListener('scroll', () => {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+    if (progressBar) progressBar.style.width = pct + '%';
+
+    // Nav border tint
+    const nav = document.getElementById('main-nav');
+    if (nav) {
+      nav.style.borderBottomColor = scrollTop > 60
+        ? 'rgba(200,169,110,0.2)'
+        : 'rgba(255,255,255,0.07)';
+    }
+  }, { passive: true });
+
+  // ── Hamburger / mobile drawer ──
+  const hamburger = document.getElementById('nav-hamburger');
+  const drawer = document.getElementById('nav-drawer');
+
+  hamburger.addEventListener('click', () => {
+    const isOpen = drawer.classList.toggle('open');
+    hamburger.classList.toggle('open', isOpen);
+    document.body.style.overflow = isOpen ? 'hidden' : '';
+  });
+
+  // Close drawer on link click
+  document.querySelectorAll('.drawer-links a, .drawer-cta').forEach(a => {
+    a.addEventListener('click', () => {
+      drawer.classList.remove('open');
+      hamburger.classList.remove('open');
+      document.body.style.overflow = '';
+    });
+  });
+
+  // Initial active
+  setActive('home');
+</script>
+
+</body>
+</html>
